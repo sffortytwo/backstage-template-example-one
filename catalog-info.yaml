@@ -1,34 +1,89 @@
 apiVersion: scaffolder.backstage.io/v1beta3
 kind: Template
 metadata:
-  name: hello-world-template
-  title: Hello World
-  description: Says Hello to a specified name.
+  name: example-service-template
+  title: Example Service Template
+  description: A simple introductory template that scaffolds a basic service. Use this to learn how Backstage templates work.
+  tags:
+    - learning
+    - example
 spec:
-  owner: terroir-ops
+  owner: user:guest
   type: service
 
+  # Parameters define the form shown in the Backstage UI when a user runs this template.
   parameters:
-    - title: First form step
+    - title: Service Details
       required:
-          - text-a
+        - name
+        - description
       properties:
-        text-a:
-          title: Some text A
+        name:
+          title: Service Name
           type: string
-    - title: Second form step
+          description: The name of your new service (used as directory name and catalog metadata)
+          pattern: "^[a-z0-9-]+$"
+          ui:autofocus: true
+        description:
+          title: Description
+          type: string
+          description: A short description of what this service does
+        owner:
+          title: Owner
+          type: string
+          description: The team or person who owns this service (e.g. user:your-username)
+          default: user:guest
+
+    - title: Repository Location
       required:
-        - text-b
+        - repoUrl
       properties:
-        text-b:
-          title: Some text A
+        repoUrl:
+          title: Repository Location
           type: string
+          ui:field: RepoUrlPicker
+          ui:options:
+            allowedHosts:
+              - github.com
+              - gitlab.com
+
+  # Steps execute in order when the user clicks "Create".
   steps:
-    - id: fetch-base
-      name: Fetch Base
+    # Step 1: Render the skeleton/ directory, substituting ${{ values.* }} placeholders
+    - id: fetch-template
+      name: Fetch Template Skeleton
       action: fetch:template
       input:
-      url: ./template
-      values:
-        name: ${{parameters.name}}
+        url: ./skeleton
+        values:
+          name: ${{ parameters.name }}
+          description: ${{ parameters.description }}
+          owner: ${{ parameters.owner }}
+
+    # Step 2: Create a new Git repository with the rendered files
+    - id: publish
+      name: Publish to Git
+      action: publish:github
+      # Change to publish:gitlab if using GitLab
+      input:
+        allowedHosts:
+          - github.com
+        description: ${{ parameters.description }}
+        repoUrl: ${{ parameters.repoUrl }}
+
+    # Step 3: Register the new component in the Backstage catalog
+    - id: register
+      name: Register in Catalog
+      action: catalog:register
+      input:
+        repoContentsUrl: ${{ steps['publish'].output.repoContentsUrl }}
+        catalogInfoPath: /catalog-info.yaml
+
+  # Links shown on the completion page
+  output:
+    links:
+      - title: Repository
+        url: ${{ steps['publish'].output.remoteUrl }}
+      - title: Open in Catalog
+        entityRef: ${{ steps['register'].output.entityRef }}
 

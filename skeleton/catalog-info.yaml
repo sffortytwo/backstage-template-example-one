@@ -1,0 +1,12 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: ${{ values.name }}
+  description: ${{ values.description }}
+  annotations:
+    # Tells Backstage where to find this component's source code
+    backstage.io/source-location: url:https://github.com/${{ values.repoUrl | parseRepoUrl | pick('owner') }}/${{ values.name }}
+spec:
+  type: service
+  lifecycle: experimental
+  owner: ${{ values.owner }}
